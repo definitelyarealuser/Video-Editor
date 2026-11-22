@@ -379,7 +379,14 @@ async function uploadAndPublish({ filePath, title, description, privacy, playlis
   return { trackUrl, trackUrn, playlistResults };
 }
 
+// After a setup code is pasted in, the files behind these have changed under us. Tokens are read
+// from disk on every call already; the app config is the one thing held in memory.
+function reloadFromDisk() {
+  appConfigCache = undefined;
+}
+
 module.exports = {
+  reloadFromDisk,
   isConnected,
   hasOAuthApp,
   getPlaylistIds,

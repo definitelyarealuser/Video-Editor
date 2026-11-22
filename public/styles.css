@@ -2046,3 +2046,26 @@ button.soundcloud-connect-link {
 .settings-section .path-input input {
   max-width: 100%;
 }
+
+/* Moving a setup between computers: two halves of one job, in Settings. */
+.transfer-half {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+
+.transfer-half h4 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+
+.transfer-half textarea {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  resize: vertical;
+}
+
+.setup-code-warning {
+  color: var(--error);
+}

@@ -427,7 +427,14 @@ async function uploadAndPublish({ filePath, name, description, showcaseIds, priv
   return { videoUri, videoUrl, showcaseResults, thumbnailError, thumbnailSet: !!thumbnailPath, thumbnailConfirmed };
 }
 
+// After a setup code is pasted in, the files behind these have changed under us. Tokens are read
+// from disk on every call already; the app config is the one thing held in memory.
+function reloadFromDisk() {
+  appConfigCache = undefined;
+}
+
 module.exports = {
+  reloadFromDisk,
   // Exported for tests only - the real caller reaches it through uploadAndPublish().
   __test_setThumbnail: setThumbnail,
   isConnected,

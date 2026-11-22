@@ -558,6 +558,34 @@
         </div>
       </section>
 
+      <section class="settings-section" id="settings-transfer">
+        <h3>Move this setup to another computer</h3>
+        <p class="modal-hint">Everything below travels together: the Vimeo and SoundCloud connections, the showcases and playlists sermons get added to, the saved graphics, and the fade timings. The save folders and any Claude key stay behind, because those belong to this computer.</p>
+
+        <div class="transfer-half">
+          <h4>Sending it somewhere else</h4>
+          <button type="button" id="copy-setup-code-btn" class="vimeo-rect-btn">Copy setup code</button>
+          <div id="setup-code-out" class="field" hidden>
+            <label for="setup-code-text">Send this to the other computer</label>
+            <textarea id="setup-code-text" rows="3" readonly spellcheck="false"></textarea>
+            <div class="field-hint" id="setup-code-summary"></div>
+            <div class="field-hint setup-code-warning">This is a live login to the church's Vimeo and SoundCloud. Send it straight to the person who needs it, not into a group chat.</div>
+          </div>
+        </div>
+
+        <div class="transfer-half">
+          <h4>Setting this computer up</h4>
+          <p class="modal-hint">Paste the code from the other computer and everything arrives at once.</p>
+          <div class="field">
+            <label for="setup-code-in">Setup code</label>
+            <textarea id="setup-code-in" rows="3" spellcheck="false" placeholder="Paste the code here"></textarea>
+          </div>
+          <button type="button" id="apply-setup-code-btn" class="modal-btn-primary">Load it</button>
+          <div id="setup-code-result" class="setup-note" hidden></div>
+          <div id="setup-code-error" class="error-box" hidden></div>
+        </div>
+      </section>
+
       <section class="settings-section" id="settings-version">
         <h3>Version</h3>
         <div id="version-status" class="modal-hint"></div>
@@ -695,8 +723,9 @@
       <h3>Set up listening</h3>
       <p class="modal-hint" id="whisper-setup-reason"></p>
       <p class="modal-hint">To suggest a title, the app first turns the sermon's audio into text. That happens on this computer - the recording isn't sent anywhere, whichever kind of suggestion you pick.</p>
+      <p class="modal-hint">The installer sets this up on its own when it can. If you're reading this it couldn't, which usually means this Mac doesn't have Apple's free developer tools on it. Everything else in the app works without this - it's only the suggested titles that are missing.</p>
       <ol class="vimeo-setup-steps">
-        <li id="whisper-step-install">Open the <strong>Terminal</strong> app and type this, then press return: <code>brew install whisper-cpp</code> (if it says <code>brew</code> isn't found, get it from <a href="https://brew.sh" target="_blank" rel="noopener">brew.sh</a> first).</li>
+        <li id="whisper-step-install">Open the <strong>Terminal</strong> app (press Cmd+Space, type Terminal, press return), then copy this line in and press return: <code>brew install whisper-cpp</code>. If it says <code>brew</code> isn't found, get it from <a href="https://brew.sh" target="_blank" rel="noopener">brew.sh</a> first and then run the line again.</li>
         <li id="whisper-step-model">Come back here and press <strong>Check again</strong>. The app fetches what it needs itself - about 142 MB, once - and you can carry on editing while it does.</li>
       </ol>
       <div id="whisper-setup-status" class="setup-note" hidden></div>

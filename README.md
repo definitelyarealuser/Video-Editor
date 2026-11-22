@@ -175,11 +175,14 @@ while it waits calls it off; transcribing carries on either way.
 
 The sermon has to be turned into text first, which happens on this Mac with
 [Whisper](https://github.com/ggerganov/whisper.cpp) - the recording is never uploaded for this.
-Install it once with `brew install whisper-cpp`; the app finds it on its own. The 142 MB language
-model is the app's own job - it fetches it the first time it transcribes, and the setup dialog
-starts it and shows the percentage rather than reporting the model as missing again. Until Whisper
-itself is installed the button explains what to run instead of failing. If the download can't get
-through, it says so and stops rather than sitting at 0%.
+The installer sets it up, so on a Mac installed that way there is nothing to do. Set up by hand it
+is `brew install whisper-cpp`, and the app finds it on its own either way - it looks in the app's own
+`data/whisper`, in `data/whisper/build/bin`, and in the usual Homebrew and `/usr/local` places. The
+142 MB language model is the app's own job as well as the installer's: if the installer couldn't get
+it, the app fetches it the first time it transcribes, and the setup dialog starts it and shows the
+percentage rather than reporting the model as missing again. Until Whisper itself is there the button
+explains what to run instead of failing. If the download can't get through, it says so and stops
+rather than sitting at 0%.
 
 Transcribing runs in the background while you trim, so by the time the title matters the words are
 usually already there. The line under the button says how much has been listened to so far. It is
@@ -230,37 +233,56 @@ and is never changed for you.
 
 ## Handing the app to someone else
 
-Two ways, depending on whether you can send a 100 MB file.
+Two steps, and only the first one touches Terminal.
 
-### One script they run in Terminal (no file to send)
-
-The least that can go wrong is one line pasted into Terminal, with no file to send at all:
+### Step 1 - install everything (one line in Terminal, on their Mac)
 
 ```
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/definitelyarealuser/Video-Editor/claude/sermon-video-editor-fa7r7w/tools/install-sermon-video-editor.command)"
 ```
 
-To hand your connections over at the same time, put the line from `print-connections.command` in
-front of it: `CONNECTIONS="…" bash -c "$(curl …)"`.
+That is `tools/install-sermon-video-editor.command`, and it installs everything needed to run the
+app on a Mac with nothing on it, asking for **no Homebrew, no Xcode tools and no Mac password**. It
+works out whether the Mac is Apple Silicon or Intel, downloads a matching Node and ffmpeg *into the
+app's own folder*, downloads the app and its components, sets up the listening program that suggests
+titles, puts a **Sermon Video Editor** shortcut on the Desktop, and starts it. Nothing goes anywhere
+else on the machine, so uninstalling is deleting `~/Video-Editor`. Running it again is also how you
+update.
 
-That runs `tools/install-sermon-video-editor.command`, which can equally be sent as a file - but
-if you do send it, tell them to run it as `bash <the file>` rather than double-clicking it.
-Email and chat apps strip the execute permission off attachments, and the error macOS then gives
-("could not be executed because you do not have appropriate access privileges") sends people to
-Get Info, which doesn't show that permission at all. Prefixing with `bash` ignores it entirely.
+The listening program is the one part that can't always be done silently: nobody publishes a
+ready-made Mac build of Whisper, so it is built from source, which needs Apple's free command line
+developer tools and `cmake`. If they're there, or if Homebrew already is, the installer handles it.
+If neither is, the installer says so and carries on - everything except suggested titles works, and
+Settings explains the single `brew install whisper-cpp` that finishes it. Either way the 142 MB
+language model is downloaded during the install, because that part needs no tools at all.
 
-Either way it sets up a Mac that has nothing on it, start to finish, and asks for nothing - **no Homebrew, no Xcode tools, no Mac password**. It works out whether the Mac
-is Apple Silicon or Intel, downloads a matching Node and ffmpeg *into the app's own folder*,
-downloads the app, installs its components, puts a **Sermon Video Editor** shortcut on the
-Desktop, and starts it. Nothing goes anywhere else on the machine, so uninstalling is deleting
-`~/Video-Editor`. Running it again is also how you update.
+It can also be sent as a file, but tell them to run it as `bash <the file>` rather than
+double-clicking it. Email and chat apps strip the execute permission off attachments, and the error
+macOS then gives ("could not be executed because you do not have appropriate access privileges")
+sends people to Get Info, which doesn't show that permission at all. Prefixing with `bash` ignores
+it entirely.
 
-To hand over your Vimeo and SoundCloud at the same time: double-click
-`tools/print-connections.command` on your Mac, copy the single line it prints, and paste it into
-the installer at the line reading `CONNECTIONS=""`. That line is a live login for the church's
-accounts - see the warning below.
+### Step 2 - load the accounts and settings (in the browser, no Terminal)
 
-### A zip with everything already in it
+On the Mac that already works, open **Settings** and press **Copy setup code**. Send them the code
+however you like. On their Mac, in the app that just opened, open **Settings**, paste it in, and
+press **Load it**.
+
+That one paste carries the Vimeo and SoundCloud connections, the showcases and playlists sermons get
+added to, the saved title and square graphics, and the last render's fade timings - so the app
+arrives ready to use rather than ready to configure, with no restart. What it deliberately leaves
+behind: the folders chosen for saved copies (paths that only exist on one Mac), any Claude API key
+(it bills per use - they can add their own), and the transcript cache.
+
+The code is a live login for the church's Vimeo and SoundCloud. Treat it like a password: send it
+the way you'd send one, and don't leave it in a group chat.
+
+This replaced handing the same files over on the command line, which kept failing for reasons that
+had nothing to do with the files - a long line pasted into Terminal gets wrapped by chat apps, and a
+file sent as an attachment loses the permission that lets it run. A text box in a browser has
+neither problem.
+
+### Alternative: a zip with everything already in it
 
 `tools/make-handoff-zip.command` (double-click it) builds **Sermon Video Editor.zip** on your
 Desktop: one file to send to someone who needs to make a sermon video and shouldn't have to set

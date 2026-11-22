@@ -1584,6 +1584,94 @@
   whisperSetupCloseBtn.addEventListener('click', closeWhisperSetup);
   bindOverlayDismiss(whisperSetupOverlay, closeWhisperSetup);
 
+
+  // ═══════════════════════ Moving a setup between computers ═══════════════════════
+  // The whole handover, as two buttons: one machine copies a code, the other pastes it. This
+  // replaced doing the same thing with files and Terminal commands, which kept breaking for
+  // reasons unrelated to the contents - chat apps break a long pasted line across lines, and an
+  // emailed script loses the permission that lets it run. A text box has neither failure mode.
+  const copySetupCodeBtn = document.getElementById('copy-setup-code-btn');
+  const setupCodeOut = document.getElementById('setup-code-out');
+  const setupCodeText = document.getElementById('setup-code-text');
+  const setupCodeSummary = document.getElementById('setup-code-summary');
+  const setupCodeIn = document.getElementById('setup-code-in');
+  const applySetupCodeBtn = document.getElementById('apply-setup-code-btn');
+  const setupCodeResult = document.getElementById('setup-code-result');
+  const setupCodeError = document.getElementById('setup-code-error');
+
+  copySetupCodeBtn.addEventListener('click', async () => {
+    copySetupCodeBtn.disabled = true;
+    try {
+      const res = await fetch('/api/setup-code');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not build the setup code.');
+      setupCodeOut.hidden = false;
+      setupCodeText.value = data.code;
+      const parts = [];
+      if (data.included && data.included.length) parts.push(`Includes ${data.included.join(', ')}.`);
+      if (data.skipped && data.skipped.length) parts.push(`Left out: ${data.skipped.join(', ')}.`);
+      setupCodeSummary.textContent = parts.join(' ');
+      setupCodeText.select();
+      // The clipboard is the point of the button; selecting the text is the fallback for a
+      // browser that refuses, which leaves it ready for Cmd+C either way.
+      try {
+        await navigator.clipboard.writeText(data.code);
+        copySetupCodeBtn.textContent = 'Copied - now send it';
+      } catch {
+        copySetupCodeBtn.textContent = 'Copy it from the box below';
+      }
+      setTimeout(() => { copySetupCodeBtn.textContent = 'Copy setup code'; }, 6000);
+    } catch (err) {
+      setupCodeOut.hidden = false;
+      setupCodeSummary.textContent = err.message;
+    } finally {
+      copySetupCodeBtn.disabled = false;
+    }
+  });
+
+  applySetupCodeBtn.addEventListener('click', async () => {
+    setupCodeError.hidden = true;
+    setupCodeResult.hidden = true;
+    applySetupCodeBtn.disabled = true;
+    try {
+      const res = await fetch('/api/setup-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: setupCodeIn.value }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not read that setup code.');
+      setupCodeIn.value = '';
+      // Everything the page knows about connections, graphics and defaults was read before this,
+      // so it is all refreshed before the message claims the job is done - otherwise the setup
+      // checklist a few lines above still reads "not connected" while the message says it is.
+      await Promise.all([loadVimeoStatus(), loadSoundCloudStatus()]);
+      await Promise.all([refreshVimeoShowcases(), refreshSoundCloudPlaylists()]);
+      refreshDestinations();
+      refreshSetupChecklist();
+      bookendLibrary.loadLibrary();
+      squareArtLibrary.loadLibrary();
+
+      setupCodeResult.hidden = false;
+      const bits = [];
+      if (data.connections && data.connections.length) {
+        const named = [];
+        if (data.connections.some((f) => f.startsWith('vimeo'))) named.push('Vimeo');
+        if (data.connections.some((f) => f.startsWith('soundcloud'))) named.push('SoundCloud');
+        if (named.length) bits.push(`${named.join(' and ')} connected, with the showcases and playlists`);
+      }
+      if (data.images) bits.push(`${data.images} saved graphic${data.images === 1 ? '' : 's'}`);
+      setupCodeResult.textContent = bits.length
+        ? `Loaded: ${bits.join(', ')}. Close Settings and it's ready to use.`
+        : 'Loaded.';
+    } catch (err) {
+      setupCodeError.hidden = false;
+      setupCodeError.textContent = err.message;
+    } finally {
+      applySetupCodeBtn.disabled = false;
+    }
+  });
+
   showEngineChoice();
   refreshEngineStatus();
 
@@ -2220,7 +2308,9 @@
         });
     }
 
-    fetch(apiPath)
+    // Also called after a setup code is pasted in, when a whole library can arrive at once.
+    function loadLibrary() {
+      return fetch(apiPath)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!data) return;
@@ -2236,6 +2326,8 @@
       .catch(() => {
         // Non-critical - the dropzone still works without the library.
       });
+    }
+    loadLibrary();
 
     // Library management: a separate "Edit…" dialog lists every saved image with a Delete
     // button, each guarded by its own confirmation dialog - deleting is deliberately a couple
@@ -2332,7 +2424,7 @@
       document.addEventListener('keydown', onKeydown);
     }
 
-    return { saveToLibrary };
+    return { saveToLibrary, loadLibrary };
   }
 
   const bookendLibrary = createImageLibraryController({

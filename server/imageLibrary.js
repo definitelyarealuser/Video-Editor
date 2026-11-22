@@ -82,6 +82,12 @@ function createImageLibrary(kind) {
     return entry;
   }
 
+  // The index is cached, so a setup code pasted in at runtime has to clear it or the libraries
+  // stay as they were when the app started.
+  function reloadFromDisk() {
+    indexCache = undefined;
+  }
+
   function listImages() {
     // Compared as strings, not Dates. These are ISO-8601 timestamps, which sort correctly
     // lexicographically - building two Date objects per comparison did the same job by a longer
@@ -115,7 +121,7 @@ function createImageLibrary(kind) {
     return true;
   }
 
-  return { IMAGES_DIR, saveImage, listImages, getImage, touchImage, deleteImage };
+  return { IMAGES_DIR, saveImage, listImages, getImage, touchImage, deleteImage, reloadFromDisk };
 }
 
 module.exports = createImageLibrary;

@@ -20,6 +20,7 @@ const gitUpdate = require('./gitUpdate');
 const transcribe = require('./transcribe');
 const { suggestTitles } = require('./suggestTitles');
 const claudeTitles = require('./claudeTitles');
+const setupCode = require('./setupCode');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.join(__dirname, '..');
@@ -1332,6 +1333,33 @@ app.post('/api/suggest-titles/:jobId', useJobIdFromParams, async (req, res) => {
     res.json({ titles, ...progress });
   } catch (err) {
     res.status(502).json({ error: err.message || 'Claude could not suggest titles.', ...progress });
+  }
+});
+
+// --- Moving a working setup onto another computer ---
+// Two buttons in Settings rather than files and command lines: the machine that is already set up
+// produces a code, the new one pastes it in. See server/setupCode.js for what travels and why the
+// list is explicit.
+app.get('/api/setup-code', (req, res) => {
+  try {
+    res.json(setupCode.createSetupCode());
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Could not build the setup code.' });
+  }
+});
+
+app.post('/api/setup-code', (req, res) => {
+  try {
+    const result = setupCode.applySetupCode(req.body.code);
+    // Everything that reads these files caches them in memory, so the app has to be told rather
+    // than left believing what it read at startup.
+    vimeo.reloadFromDisk();
+    soundcloud.reloadFromDisk();
+    bookendImages.reloadFromDisk();
+    squareArtImages.reloadFromDisk();
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message || 'Could not read that setup code.' });
   }
 });
 
