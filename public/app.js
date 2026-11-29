@@ -1658,12 +1658,20 @@
       if (connections.some((f) => f.startsWith('vimeo'))) bits.push('Vimeo connected, with its showcases');
       if (connections.some((f) => f.startsWith('soundcloud'))) bits.push('the SoundCloud playlists');
       if (data.images) bits.push(`${data.images} saved graphic${data.images === 1 ? '' : 's'}`);
+      // Graphics are the one part a setup code can be too big to carry, and the sender's "left
+      // out" note is easy to miss - so the computer receiving it says so too, where the person
+      // who has to do something about it is actually looking.
+      const noGraphics = !data.images
+        ? ' No saved graphics came with this code - add yours in step 1 and they are remembered from then on.'
+        : '';
       // The SoundCloud sign-in deliberately doesn't travel (see server/setupCode.js), so the one
       // click that finishes it is said here rather than left to be discovered.
       const stillToDo = connections.some((f) => f.startsWith('soundcloud')) && !state.soundcloudConnected
         ? ' One thing left: press Connect SoundCloud above - there is nothing to fill in.'
         : " Close Settings and it's ready to use.";
-      setupCodeResult.textContent = bits.length ? `Loaded: ${bits.join(', ')}.${stillToDo}` : 'Loaded.';
+      setupCodeResult.textContent = bits.length
+        ? `Loaded: ${bits.join(', ')}.${stillToDo}${noGraphics}`
+        : 'Loaded.';
     } catch (err) {
       setupCodeError.hidden = false;
       setupCodeError.textContent = err.message;

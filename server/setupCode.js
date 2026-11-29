@@ -114,7 +114,15 @@ function createSetupCode() {
   if (code.length > MAX_CODE_BYTES) {
     // Too big to paste. The connections are the point; the pictures are a convenience, and the
     // person receiving it can drop their own in.
-    const withoutImages = entries.filter((entry) => !entry.path.includes('/'));
+    //
+    // The index files go with them. Shipping bookend-images.json without the pictures it lists
+    // leaves the other computer offering graphics it does not have - they appear in the picker,
+    // one gets chosen as "used last time", and the render dies in ffmpeg on a path nobody
+    // recognises. Dropped together, that computer simply starts with an empty library.
+    const INDEXES = FOLDERS.map((folder) => `${folder}.json`);
+    const withoutImages = entries.filter(
+      (entry) => !entry.path.includes('/') && !INDEXES.includes(entry.path)
+    );
     payload = { version: 1, created: new Date().toISOString(), entries: withoutImages };
     code = Buffer.from(JSON.stringify(payload)).toString('base64');
     skipped.push('the saved graphics (too large to paste - add them on the other computer)');

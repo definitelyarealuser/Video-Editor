@@ -29,7 +29,18 @@ function createImageLibrary(kind) {
     if (indexCache !== undefined) return indexCache;
     try {
       const parsed = JSON.parse(fs.readFileSync(INDEX_PATH, 'utf8'));
-      indexCache = Array.isArray(parsed.images) ? parsed.images : [];
+      const listed = Array.isArray(parsed.images) ? parsed.images : [];
+      // An entry whose file isn't on disk is worse than no entry: it is offered in the picker,
+      // can be chosen as "used last time", and then fails in ffmpeg, where the only clue is a
+      // path nobody recognises. The index and the folder can drift apart whenever one is
+      // restored without the other, so the files on disk are treated as the truth.
+      indexCache = listed.filter((img) => {
+        try {
+          return !!img && !!img.storedFilename && fs.existsSync(path.join(IMAGES_DIR, img.storedFilename));
+        } catch {
+          return false;
+        }
+      });
     } catch {
       indexCache = [];
     }
