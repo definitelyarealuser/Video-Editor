@@ -188,6 +188,17 @@ async function tokenRequest(body) {
   return { ...data, obtained_at: Date.now() };
 }
 
+// Only the refresh path turns invalid_grant into "connect again": on the authorization-code path
+// the same code means the sign-in link was stale, which has its own message already.
+async function tokenRequestOrReconnect(body) {
+  try {
+    return await tokenRequest(body);
+  } catch (err) {
+    if (/invalid_grant/i.test(err.message || '')) throw reconnectError();
+    throw err;
+  }
+}
+
 async function handleOAuthCallback(code, state) {
   const codeVerifier = pendingAuth.get(state);
   if (!codeVerifier) {
@@ -208,12 +219,28 @@ async function handleOAuthCallback(code, state) {
   saveTokens(tokens);
 }
 
+// SoundCloud rotates refresh tokens: every renewal mints a new one and kills the one used. So a
+// sign-in belongs to exactly one computer. Copy the token file to a second computer and the two
+// take turns invalidating each other until whichever refreshes second is locked out for good -
+// which reads as `invalid_grant` here, and used to surface as every playlist being "(not found)".
+// Hence the setup code deliberately leaves this file behind; see server/setupCode.js.
+const RECONNECT_MESSAGE =
+  'The SoundCloud sign-in is no longer valid - open Settings and connect SoundCloud again. '
+  + 'A SoundCloud sign-in only works on one computer at a time, so this also happens when the same '
+  + 'connection has been copied to a second computer.';
+
+function reconnectError() {
+  const err = new Error(RECONNECT_MESSAGE);
+  err.needsReconnect = true;
+  return err;
+}
+
 async function refreshAccessToken() {
   const tokens = loadTokens();
   if (!tokens || !tokens.refresh_token) {
     throw new Error('SoundCloud is not connected - use Connect SoundCloud first.');
   }
-  const fresh = await tokenRequest(
+  const fresh = await tokenRequestOrReconnect(
     new URLSearchParams({
       grant_type: 'refresh_token',
       client_id: getClientId(),
@@ -283,7 +310,14 @@ async function getPlaylistDetails() {
         const playlist = await apiRequest(`/playlists/${encodeURIComponent(playlistUrn(id))}`);
         return { id, name: playlist.title || `Playlist ${id}` };
       } catch (err) {
-        return { id, name: `Playlist ${id} (not found)`, error: err.message || String(err) };
+        // "(not found)" for an expired sign-in sent us looking at the playlists for a week, when
+        // nothing was wrong with them at all.
+        return {
+          id,
+          name: err.needsReconnect ? `Playlist ${id} (SoundCloud sign-in expired)` : `Playlist ${id} (not found)`,
+          error: err.message || String(err),
+          needsReconnect: !!err.needsReconnect,
+        };
       }
     })
   );
@@ -303,7 +337,8 @@ async function resolvePlaylistUrl(url) {
     try {
       const playlist = await apiRequest(`/playlists/${encodeURIComponent(playlistUrn(trimmed))}`);
       return { id: trimmed, name: playlist.title || `Playlist ${trimmed}` };
-    } catch {
+    } catch (err) {
+      if (err.needsReconnect) throw err;
       throw new Error(`No playlist ${trimmed} on the connected SoundCloud account - check the number and try again.`);
     }
   }
@@ -311,6 +346,7 @@ async function resolvePlaylistUrl(url) {
   try {
     resolved = await apiRequest(`/resolve?url=${encodeURIComponent(trimmed)}`);
   } catch (err) {
+    if (err.needsReconnect) throw err;
     throw new Error('Could not find a playlist at that URL - double check it was copied in full.');
   }
   if (!resolved || resolved.kind !== 'playlist') {

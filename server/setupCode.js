@@ -27,18 +27,24 @@ const FILES = [
   'vimeo-app-config.json',
   'vimeo-tokens.json',
   'soundcloud-app-config.json',
-  'soundcloud-tokens.json',
   'bookend-images.json',
   'square-art-images.json',
   'history.json',
 ];
 
+// NOT in that list, on purpose: soundcloud-tokens.json. Vimeo issues one long-lived token, so
+// copying it is free. SoundCloud rotates its refresh token on every renewal, which makes a
+// sign-in the property of exactly one computer - copy it and the two machines invalidate each
+// other's copy until one is locked out for good. The receiving computer presses Connect
+// SoundCloud once instead; the Client ID and Secret travel in soundcloud-app-config.json, so
+// there is nothing to fill in first, and the playlist IDs come with it too.
+
 // Folders whose contents come too, so the graphics are already there to pick from.
 const FOLDERS = ['bookend-images', 'square-art-images'];
 
 // Deliberately absent: save-paths.json (folders that exist on one machine only), claude-config.json
-// (a key that bills per use - the person receiving this can add their own), the transcript cache
-// and the Whisper model.
+// (a key that bills per use - the person receiving this can add their own), the SoundCloud sign-in
+// (see above), the transcript cache and the Whisper model.
 
 // A setup code is pasted into a text box by a human. Past a certain size that stops being
 // reasonable, and the graphics are the only part that can grow - so they are what gets dropped.
@@ -64,8 +70,7 @@ function describe(have, imageCount) {
   const parts = [];
   if (have.has('vimeo-tokens.json')) parts.push('the Vimeo connection and its showcases');
   else if (have.has('vimeo-app-config.json')) parts.push('the Vimeo app details, still to be connected');
-  if (have.has('soundcloud-tokens.json')) parts.push('the SoundCloud connection and its playlists');
-  else if (have.has('soundcloud-app-config.json')) parts.push('the SoundCloud app details, still to be connected');
+  if (have.has('soundcloud-app-config.json')) parts.push('the SoundCloud playlists (one click to connect)');
   if (imageCount) parts.push(`${imageCount} saved graphic${imageCount === 1 ? '' : 's'}`);
   if (have.has('history.json')) parts.push("the last video's fade timings");
   return parts;

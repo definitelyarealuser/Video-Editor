@@ -268,11 +268,19 @@ On the Mac that already works, open **Settings** and press **Copy setup code**. 
 however you like. On their Mac, in the app that just opened, open **Settings**, paste it in, and
 press **Load it**.
 
-That one paste carries the Vimeo and SoundCloud connections, the showcases and playlists sermons get
-added to, the saved title and square graphics, and the last render's fade timings - so the app
-arrives ready to use rather than ready to configure, with no restart. What it deliberately leaves
-behind: the folders chosen for saved copies (paths that only exist on one Mac), any Claude API key
-(it bills per use - they can add their own), and the transcript cache.
+That one paste carries the Vimeo connection, the showcases and playlists sermons get added to, the
+saved title and square graphics, and the last render's fade timings - so the app arrives ready to
+use rather than ready to configure, with no restart. One click finishes it: **Connect SoundCloud**,
+with nothing to fill in, because the Client ID and Secret travel with the code.
+
+That click is not laziness, it is SoundCloud's design. SoundCloud rotates its refresh token on every
+renewal: each renewal mints a new token and kills the one it used, so a sign-in belongs to exactly
+one computer. Copy it to a second and the two quietly invalidate each other until whichever renews
+second is locked out for good - which surfaces as `invalid_grant`, and used to be displayed as every
+playlist being "(not found)". Vimeo issues one long-lived token with no rotation, so that one does
+travel. What else is deliberately left behind: the folders chosen for saved copies (paths that only
+exist on one Mac), any Claude API key (it bills per use - they can add their own), and the
+transcript cache.
 
 The code is a live login for the church's Vimeo and SoundCloud. Treat it like a password: send it
 the way you'd send one, and don't leave it in a group chat.

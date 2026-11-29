@@ -1654,16 +1654,16 @@
 
       setupCodeResult.hidden = false;
       const bits = [];
-      if (data.connections && data.connections.length) {
-        const named = [];
-        if (data.connections.some((f) => f.startsWith('vimeo'))) named.push('Vimeo');
-        if (data.connections.some((f) => f.startsWith('soundcloud'))) named.push('SoundCloud');
-        if (named.length) bits.push(`${named.join(' and ')} connected, with the showcases and playlists`);
-      }
+      const connections = data.connections || [];
+      if (connections.some((f) => f.startsWith('vimeo'))) bits.push('Vimeo connected, with its showcases');
+      if (connections.some((f) => f.startsWith('soundcloud'))) bits.push('the SoundCloud playlists');
       if (data.images) bits.push(`${data.images} saved graphic${data.images === 1 ? '' : 's'}`);
-      setupCodeResult.textContent = bits.length
-        ? `Loaded: ${bits.join(', ')}. Close Settings and it's ready to use.`
-        : 'Loaded.';
+      // The SoundCloud sign-in deliberately doesn't travel (see server/setupCode.js), so the one
+      // click that finishes it is said here rather than left to be discovered.
+      const stillToDo = connections.some((f) => f.startsWith('soundcloud')) && !state.soundcloudConnected
+        ? ' One thing left: press Connect SoundCloud above - there is nothing to fill in.'
+        : " Close Settings and it's ready to use.";
+      setupCodeResult.textContent = bits.length ? `Loaded: ${bits.join(', ')}.${stillToDo}` : 'Loaded.';
     } catch (err) {
       setupCodeError.hidden = false;
       setupCodeError.textContent = err.message;
